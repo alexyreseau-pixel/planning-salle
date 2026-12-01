@@ -1782,7 +1782,7 @@ function renderMe(){
        t==='s'?'<select name="'+k+'"><option value="">—</option>'+o.map(v=>'<option'+(P[k]===v?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select>':
        '<input name="'+k+'" maxlength="200" placeholder="'+esc(o)+'" value="'+esc(P[k]??'')+'">')+
       (why?'<small class="why">'+esc(why)+'</small>':'')+'</label>').join('')+'</fieldset>').join('')+
-    '<button class="ghost go big" type="submit">Enregistrer mon profil</button></form><p class="legend" style="text-align:center;margin-top:20px">Version de l’appli : k</p>';
+    '<button class="ghost go big" type="submit">Enregistrer mon profil</button></form><p class="legend" style="text-align:center;margin-top:20px">Version de l’appli : l</p>';
   $('mebody').innerHTML=h;
   for(const img of $('mebody').querySelectorAll('img[data-ph]'))idb.get('photos',img.dataset.ph).then(b=>{if(b)img.src=URL.createObjectURL(b)});
 }
@@ -1975,6 +1975,13 @@ function migrate(){
     const k0=key(mon0);
     for(const [k,w] of Object.entries(S.weeks||{})){if(k<k0||!w.edited)continue;for(const x of w.sessions||[]){if(x.done)continue;if(x.id==='bmwy7264i05f')sat(x);if(x.id==='bmwy6m75epb2')fri(x)}}
     S.mig.plan3=1;
+  }
+  if(!S.mig.note1){
+    const nt='À faire après les sprints en côte, avant la marche (ischios frais pour sprinter).';
+    const k0=key(mon0),set=x=>{if(x&&x.id==='bmigisch01'&&!x.notes){x.notes=nt;ch=true}};
+    S.base.forEach(set);
+    for(const [k,w] of Object.entries(S.weeks||{}))if(k>=k0)(w.sessions||[]).forEach(x=>{if(!x.done)set(x)});
+    S.mig.note1=1;
   }
   if(ch){S.ts=Date.now();saveNow()}
   return ch;
