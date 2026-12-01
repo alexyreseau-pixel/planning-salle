@@ -1380,7 +1380,7 @@ function exoHTML(x,i,skip){
   }else{
     const nx=nextFor(x);
     h+='<section class="focus fin"><div class="fl"><b>Exo terminé</b><span>'+x.sets.filter(s=>!s.w&&s.ok).length+' séries</span></div>'+(nx?'<p class="nxt">'+esc(nx.txt)+'</p>':'')+
-      (i<L.exos.length-1?'<button class="valid" data-go2="'+(i+1)+'">Exo suivant'+(L.exos[i+1].n?' : '+esc(L.exos[i+1].n):'')+' →</button>':'<button class="valid" id="lvfin">'+(L.edit?'Enregistrer les modifications':'Terminer la séance')+'</button>')+'</section>';
+      (i<L.exos.length-1?'<button class="valid" data-go2="'+(i+1)+'">Exo suivant'+(L.exos[i+1].n?' : '+esc(L.exos[i+1].n):'')+' →</button>':'<button class="valid" id="lvfin">'+(L.edit?'Enregistrer les modifications':'Terminer la séance')+'</button><button class="ghost" data-go2="c">+ Ajouter du cardio avant de terminer</button>')+'</section>';
   }
   h+='<div class="sets">'+x.sets.map((s,k)=>{const wi=x.sets.slice(0,k+1).filter(z=>!z.w).length-1,ls=!s.w&&last?last.sets[wi]:null;
     return '<button class="srow'+(s.ok?' ok':'')+(k===j?' cur':'')+(s.w?' wu':'')+'" data-sel="'+i+'-'+k+'"><span>'+(s.ok?'✓ ':'')+labs[k]+(s.cal?' · test':'')+'</span><b>'+fmtS(s)+(s.ok&&!s.w&&s.rir!=null?'<small> RIR '+s.rir+'</small>':'')+'</b>'+(s.ok&&ls?cmpSet(s,ls):'<i></i>')+'</button>'}).join('')+'</div>'+
@@ -1393,13 +1393,26 @@ function exoHTML(x,i,skip){
     (L.edit?'<button class="lnk" id="lvdel" style="color:var(--red)">Supprimer ce suivi (la séance redevient « à faire »)</button>':'')+'</details>';
   return h;
 }
+function cardioHTML(){
+  const rows=L.cardio.map((c,i)=>{const sp=c.fmt==='sp'||(!c.fmt&&c.sp);
+    return '<div class="lx"><div class="lxh"><input class="lxn" style="font-size:22px" data-cn="'+i+'" value="'+esc(c.n||'')+'" placeholder="Activité (ex. marche inclinée)" aria-label="Activité">'+
+      '<select data-cfm="'+i+'" aria-label="Format"><option value="min"'+(sp?'':' selected')+'>Minutes</option><option value="sp"'+(sp?' selected':'')+'>Sprints</option></select></div>'+
+      '<div class="steps" style="grid-template-columns:repeat('+(sp?3:1)+',minmax(0,1fr))">'+(sp?cstp(i,'sp','Sprints',c.sp,1)+cstp(i,'sec','Durée (s)',c.sec,5)+cstp(i,'rec','Récup (s)',c.rec,15):cstp(i,'min','Minutes',c.min,5))+'</div>'+
+      '<button class="lnk" data-crm="'+i+'">Retirer</button></div>'}).join('');
+  return '<div class="xh"><span class="xc">Après ta séance</span><h2 class="lxn" style="margin:2px 0">Cardio</h2><p class="xm">Ce que tu notes ici s’ajoute à ton cardio de la semaine, sans toucher au volume muscu.</p></div>'+
+    rows+'<div class="act"><button data-cadd="Marche inclinée">+ Marche inclinée</button><button data-cadd="Vélo">+ Vélo</button><button data-cadd="Sprint en côte" data-csp="1">+ Sprint en côte</button><button data-cadd="">+ Autre</button></div>'+
+    '<button class="valid" id="lvfin">'+(L.edit?'Enregistrer les modifications':'Terminer la séance')+'</button>'+
+    '<div class="xnav"><button data-go2="'+(L.exos.length-1)+'">← Retour aux exos</button><span></span></div>';
+}
+const cstp=(i,f,lab,v,st)=>'<div class="stp"><span>'+lab+'</span><div><button data-cstp="'+i+'|'+f+'|'+(-st)+'" aria-label="'+lab+' moins">−</button><input data-cf="'+i+'|'+f+'" type="number" inputmode="numeric" value="'+(v??'')+'" aria-label="'+lab+'"><button data-cstp="'+i+'|'+f+'|'+st+'" aria-label="'+lab+' plus">+</button></div></div>';
 function renderLive(){
   if(!L){$('live').hidden=true;document.body.style.overflow='';return}
-  if(L.cx==null||L.cx>=L.exos.length||L.cx<0)L.cx=0;
+  if(L.cx!=='c'&&(L.cx==null||L.cx>=L.exos.length||L.cx<0))L.cx=0;
+  if(!L.cardio)L.cardio=[];
   $('lvname').textContent=(L.edit?'Modifier · ':'')+L.name;
   $('lvpills').innerHTML=L.exos.map((x,i)=>{const w=x.sets.filter(s=>!s.w),d=w.length&&w.every(s=>s.ok),st=w.some(s=>s.ok);
-    return '<button class="pill'+(i===L.cx?' on':'')+(d?' dn':st?' st':'')+'" data-go2="'+i+'">'+(d?'✓ ':'')+esc(x.n||'Exo '+(i+1))+'</button>'}).join('')+'<button class="pill add" id="lvadd">+ Exo</button>';
-  $('lvbody').innerHTML=exoHTML(L.exos[L.cx],L.cx,{k:L.k,id:L.id});
+    return '<button class="pill'+(i===L.cx?' on':'')+(d?' dn':st?' st':'')+'" data-go2="'+i+'">'+(d?'✓ ':'')+esc(x.n||'Exo '+(i+1))+'</button>'}).join('')+'<button class="pill'+(L.cx==='c'?' on':'')+(L.cardio.some(c=>c.n&&(c.min||c.sp))?' dn':'')+'" data-go2="c">'+(L.cardio.some(c=>c.n&&(c.min||c.sp))?'✓ ':'+ ')+'Cardio</button><button class="pill add" id="lvadd">+ Exo</button>';
+  $('lvbody').innerHTML=L.cx==='c'?cardioHTML():exoHTML(L.exos[L.cx],L.cx,{k:L.k,id:L.id});
   const on=$('lvpills').querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'});
   tickLive();
 }
@@ -1422,6 +1435,8 @@ $('live').addEventListener('input',e=>{
   const t=e.target;if(!L)return;
   if(t.dataset.f){const s=L.exos[t.dataset.x].sets[t.dataset.s],v=num(t.value);if(t.dataset.f==='calat'){if(s.cal)s.cal.at=v}else s[t.dataset.f]=v}
   else if(t.dataset.xn!==undefined)L.exos[t.dataset.xn].n=t.value;
+  else if(t.dataset.cn!==undefined)L.cardio[t.dataset.cn].n=t.value;
+  else if(t.dataset.cf){const [i,f]=t.dataset.cf.split('|');L.cardio[i][f]=num(t.value)}
   else if(t.id==='lvnote')L.note=t.value;
   saveL();
 });
@@ -1429,6 +1444,7 @@ $('live').addEventListener('change',e=>{
   const t=e.target;if(!L)return;
   if(t.dataset.rest!==undefined){const x=L.exos[t.dataset.rest];x.rest=Number(t.value);if(x.n){if(!S.rest)S.rest={};S.rest[exKey(x.n)]=x.rest}saveL()}
   if(t.dataset.xn!==undefined){saveL();renderLive()}
+  if(t.dataset.cfm!==undefined){const c=L.cardio[t.dataset.cfm];c.fmt=t.value;saveL();renderLive()}
 });
 $('live').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!L)return;const ds=b.dataset;
@@ -1443,7 +1459,10 @@ $('live').addEventListener('click',e=>{
     if(!was&&!L.edit){const left=x.sets.some(z=>!z.ok)||L.exos.slice(i+1).some(z=>z.sets.some(q=>!q.ok));if(left){const t=(s.w?60:x.rest)*1000;L.rest={end:Date.now()+t,total:t,paused:null,x:i}}else L.rest=null}
     saveL();renderLive()}
   else if(ds.sel){const [i,k]=ds.sel.split('-').map(Number);L.exos[i].edS=k;saveL();renderLive()}
-  else if(ds.go2!==undefined){const n=Number(ds.go2);if(n>=0&&n<L.exos.length){L.cx=n;saveL();renderLive();$('live').scrollTop=0}}
+  else if(ds.go2!==undefined){if(ds.go2==='c'){L.cx='c';saveL();renderLive();$('live').scrollTop=0;return}const n=Number(ds.go2);if(n>=0&&n<L.exos.length){L.cx=n;saveL();renderLive();$('live').scrollTop=0}}
+  else if(ds.cadd!==undefined){const l=ds.cadd?lastOf(ds.cadd):null,sp=!!ds.csp;L.cardio.push(sp?{n:ds.cadd,fmt:'sp',sp:l&&l.e.sp||8,sec:l&&l.e.sec||15,rec:l&&l.e.rec||120}:{n:ds.cadd,fmt:'min',min:l&&l.e.min||30});saveL();renderLive()}
+  else if(ds.crm!==undefined){L.cardio.splice(Number(ds.crm),1);saveL();renderLive()}
+  else if(ds.cstp){const [i,f,d]=ds.cstp.split('|'),c=L.cardio[i];c[f]=Math.max(0,(Number(c[f])||0)+Number(d));saveL();renderLive()}
   else if(ds.addset!==undefined){const x=L.exos[ds.addset],w=x.sets.filter(s=>!s.w),l=w[w.length-1];x.sets.push({r:l?l.r:x.tr,kg:l?l.kg:x.tkg,rir:null,ok:false});saveL();renderLive()}
   else if(ds.addw!==undefined){const x=L.exos[ds.addw],f=x.sets.find(s=>!s.w),kg=f&&f.kg?rnd(f.kg*.6):null,at=x.sets.filter(s=>s.w).length;x.sets.splice(at,0,{w:1,kg,r:6,rir:null,ok:false});saveL();renderLive()}
   else if(ds.rmset!==undefined){const x=L.exos[ds.rmset];for(let j=x.sets.length-1;j>=0;j--)if(!x.sets[j].ok){x.sets.splice(j,1);break}saveL();renderLive()}
@@ -1467,11 +1486,12 @@ function finishLive(){
     return {n:x.n.trim(),...(x.m?{m:x.m}:{}),s:work.length,r:Math.max(...atKg.map(s=>Number(s.r)||0))||null,kg:kg||null,rir:rirs.length?Math.round(rirs.reduce((a,s)=>a+s.rir,0)/rirs.length):null,
       sets:ok.map(s=>({kg:s.kg??null,r:s.r??null,rir:s.w?null:s.rir??null,...(s.w?{w:1}:{}),...(s.cal&&s.cal.real!=null?{cal:{at:s.cal.at,est:s.cal.est,real:s.cal.real}}:{})}))};
   }).filter(Boolean);
-  if(!exos.length&&!L.cardio.length){toast('Valide au moins une série avant de terminer');return}
+  if(!exos.length&&!(L.cardio||[]).some(x=>x.n&&(x.min||x.sp))){toast('Valide au moins une série avant de terminer');return}
   const prev={};for(const e of exos){const best=bestBefore(e.n,L.k,L.id);prev[exKey(e.n)]=best}
   const nexts={};for(const x of L.exos){const n=x.n.trim()&&nextFor(x);if(n)nexts[exKey(x.n)]={kg:n.kg,txt:n.txt,k:L.k,id:L.id}}
   const now=new Date(),c=L;
-  const done={at:c.at||p2(now.getHours())+':'+p2(now.getMinutes()),dur:c.edit?c.dur:Math.round((Date.now()-c.start)/60000),exos:exos.concat(c.cardio),note:(c.note||'').trim(),avis:null};
+  const cardio=(c.cardio||[]).filter(x=>x.n&&x.n.trim()&&((x.fmt==='sp'||(!x.fmt&&x.sp))?x.sp:x.min)).map(x=>(x.fmt==='sp'||(!x.fmt&&x.sp))?{n:x.n.trim(),sp:x.sp,sec:x.sec||null,rec:x.rec??null}:{n:x.n.trim(),min:x.min});
+  const done={at:c.at||p2(now.getHours())+':'+p2(now.getMinutes()),dur:c.edit?c.dur:Math.round((Date.now()-c.start)/60000),exos:exos.concat(cardio),note:(c.note||'').trim(),avis:null};
   holdPub=true;
   const cals=[];for(const x of c.exos)for(const s of x.sets)if(s.ok&&s.cal&&s.cal.real!=null&&s.cal.est!=null)cals.push({k:exKey(x.n),d:new Date().toISOString(),est:s.cal.est,real:s.cal.real,sk:c.k,sid:c.id});
   change(()=>{const s=ensure(c.k).sessions.find(x=>x.id===c.id);if(s)s.done=done;if(!S.next)S.next={};Object.assign(S.next,nexts);S.cal=(S.cal||[]).filter(z=>!(z.sk===c.k&&z.sid===c.id)).concat(cals)});
@@ -1490,6 +1510,7 @@ function showSummary(c,done,prev,nexts){
   h+='<h3>Exo par exo</h3><ul class="recs">'+work.map(e=>{const p=prev[exKey(e.n)],v=e1(e),pc=p?(v/p-1)*100:null,nx=nexts[exKey(e.n)];
     return '<li class="info"><b>'+esc(e.n)+'</b> · '+esc(e.sets.filter(s=>!s.w).map(s=>(s.kg?nf(s.kg)+'×':'')+(s.r||'?')).join(' · '))+
       '<br><span class="'+(pc==null?'':pc>=1?'up':pc<=-1?'down':'')+'">'+(pc==null?'Première fois noté':pc>=1?'Mieux que ta meilleure perf ('+(pc>=0?'+':'')+nf(pc)+' %)':pc<=-1?'En dessous de ta meilleure perf ('+nf(pc)+' %)':'Au niveau de ta meilleure perf')+'</span>'+(nx?'<br>'+esc(nx.txt):'')+'</li>'}).join('')+'</ul>';
+  const cds=done.exos.filter(e=>e.min||e.sp);if(cds.length)h+='<h3>Cardio</h3><ul class="recs">'+cds.map(e=>'<li class="info"><b>'+esc(e.n)+'</b> · '+esc(exTxt(e))+'</li>').join('')+'</ul>';
   const ms=Object.entries(A.M).sort((a,b)=>b[1].done-a[1].done);
   if(ms.length)h+='<h3>Séries par muscle</h3><ul class="recs">'+ms.map(([m,o])=>'<li class="info">'+esc(MUS[m])+' : <b>'+nf(o.done)+'</b> série'+(o.done>=2?'s':'')+(o.done>11?' (au-delà de ~11 en une séance, les séries en plus rapportent peu)':'')+'</li>').join('')+'</ul>';
   h+='<p class="lastl">Tout est enregistré sur ton téléphone.</p><button class="ghost" data-cp="s|'+esc(c.id)+'" data-cpk="'+esc(c.k)+'">Copier ma séance pour l’avis de Claude</button><button class="ghost go big" id="sumclose">Fermer</button>';
