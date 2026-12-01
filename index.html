@@ -1782,7 +1782,7 @@ function renderMe(){
        t==='s'?'<select name="'+k+'"><option value="">—</option>'+o.map(v=>'<option'+(P[k]===v?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select>':
        '<input name="'+k+'" maxlength="200" placeholder="'+esc(o)+'" value="'+esc(P[k]??'')+'">')+
       (why?'<small class="why">'+esc(why)+'</small>':'')+'</label>').join('')+'</fieldset>').join('')+
-    '<button class="ghost go big" type="submit">Enregistrer mon profil</button></form><p class="legend" style="text-align:center;margin-top:20px">Version de l’appli : h</p>';
+    '<button class="ghost go big" type="submit">Enregistrer mon profil</button></form><p class="legend" style="text-align:center;margin-top:20px">Version de l’appli : i</p>';
   $('mebody').innerHTML=h;
   for(const img of $('mebody').querySelectorAll('img[data-ph]'))idb.get('photos',img.dataset.ph).then(b=>{if(b)img.src=URL.createObjectURL(b)});
 }
@@ -1955,6 +1955,14 @@ function migrate(){
       if(t&&!t.done&&!t.exos.some(e=>/leg ext/.test(strip(e.n)))){t.exos.push({...quad});ch=true}
       if(!(w.sessions||[]).some(x=>x.id===isch.id)){w.sessions.push({...JSON.parse(JSON.stringify(isch)),done:null});ch=true}}
     S.mig.legs1=1;
+  }
+  if(!S.mig.legs2){
+    /* samedi : leg extension de 2 à 3 séries (base, séance type Jambes, semaine en cours si modifiée et pas encore faite) */
+    const bump=x=>{if(!x||!Array.isArray(x.exos))return;const e=x.exos.find(e=>/leg ext/.test(strip(e.n)));if(e&&Number(e.s)===2){e.s=3;ch=true}};
+    for(const x of S.base.concat(S.tpl))if(x.id==='bmwy7264i05f'||x.id==='tmwy7264im6e')bump(x);
+    const k0=key(mon0);
+    for(const [k,w] of Object.entries(S.weeks||{})){if(k<k0||!w.edited)continue;const sa=(w.sessions||[]).find(x=>x.id==='bmwy7264i05f');if(sa&&!sa.done)bump(sa)}
+    S.mig.legs2=1;
   }
   if(ch){S.ts=Date.now();saveNow()}
   return ch;
