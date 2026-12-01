@@ -1731,6 +1731,12 @@ function migrate(){
       const i=s.exos.findIndex(e=>/laterale/.test(strip(e.n)));s.exos.splice(i>=0?i+1:s.exos.length,0,{...ex});ch=true}
     S.mig.lat2=1;
   }
+  if(!S.mig.lat3){
+    for(const s of S.base.concat(S.tpl))if(['bmwy63wwi4j5','bmwy6lfum9od','tmwy6jt02og2'].includes(s.id)&&Array.isArray(s.exos)){const n=s.exos.length;s.exos=s.exos.filter(e=>!/laterale halteres/.test(strip(e.n)));if(s.exos.length!==n)ch=true}
+    const ref=(S.base.find(x=>x.id==='bmwy63wwi4j5')||{exos:[]}).exos.find(e=>/laterale/.test(strip(e.n)))||{n:'Elevation latéral unilatérale poulie',r:12,kg:4.5};
+    for(const s of S.base.concat(S.tpl))if(['bmwy7264i05f','tmwy7264im6e'].includes(s.id)&&Array.isArray(s.exos)&&!s.exos.some(e=>/laterale/.test(strip(e.n)))){s.exos.push({n:ref.n,m:ref.m||'epaules',s:3,r:ref.r||12,kg:ref.kg??null});ch=true}
+    S.mig.lat3=1;
+  }
   if(ch){S.ts=Date.now();saveNow()}
   return ch;
 }
