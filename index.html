@@ -639,7 +639,7 @@ const MAJOR=['pecs','dos','epaules','biceps','triceps','quadri','ischios','fessi
    Estimations tirées de la biomécanique (bras de levier, amplitude) et des études d'hypertrophie
    par exo quand elles existent (ex. squat : quadris, adducteurs et fessiers grossissent, pas les ischios). */
 const DICT=[
- [/roumain|rdl|jambes tendues|stiff/,{ischios:1,fessiers:.7,adducteurs:.4}],
+ [/roumain|rdl|jambes tendues|stiff/,{ischios:1,fessiers:.7,adducteurs:.4,dos:.3}],
  [/leg curl|curl (jambe|ischio|allonge|assis|couche)|ischio|nordic/,{ischios:1,mollets:.2}],
  [/good morning/,{ischios:1,fessiers:.6}],
  [/souleve de terre|deadlift|sdt/,{fessiers:1,ischios:.7,quadri:.5,dos:.5,adducteurs:.5,trapezes:.4,avantbras:.3}],
@@ -1782,7 +1782,7 @@ function renderMe(){
        t==='s'?'<select name="'+k+'"><option value="">—</option>'+o.map(v=>'<option'+(P[k]===v?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select>':
        '<input name="'+k+'" maxlength="200" placeholder="'+esc(o)+'" value="'+esc(P[k]??'')+'">')+
       (why?'<small class="why">'+esc(why)+'</small>':'')+'</label>').join('')+'</fieldset>').join('')+
-    '<button class="ghost go big" type="submit">Enregistrer mon profil</button></form><p class="legend" style="text-align:center;margin-top:20px">Version de l’appli : j</p>';
+    '<button class="ghost go big" type="submit">Enregistrer mon profil</button></form><p class="legend" style="text-align:center;margin-top:20px">Version de l’appli : k</p>';
   $('mebody').innerHTML=h;
   for(const img of $('mebody').querySelectorAll('img[data-ph]'))idb.get('photos',img.dataset.ph).then(b=>{if(b)img.src=URL.createObjectURL(b)});
 }
