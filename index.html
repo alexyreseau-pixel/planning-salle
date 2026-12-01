@@ -1722,10 +1722,23 @@ $('resume').addEventListener('click',showLive);
 $('lvmin').addEventListener('click',()=>{$('live').hidden=true;document.body.style.overflow='';render()});
 render();if(L)showLive();
 if(tab==='week'&&wo===0&&today>0)setTimeout(()=>{const el=$('w'+today);if(el)el.scrollIntoView({block:'start'})},120);
+/* ajouts de programme demandés (appliqués une seule fois, sans toucher au reste) */
+function migrate(){
+  if(!S.mig)S.mig={};let ch=false;
+  if(!S.mig.lat2){
+    const ids=['bmwy63wwi4j5','bmwy6lfum9od','tmwy6jt02og2'],ex={n:'Élévation latérale haltères',m:'',s:2,r:15,kg:null};
+    for(const s of S.base.concat(S.tpl))if(ids.includes(s.id)&&Array.isArray(s.exos)&&!s.exos.some(e=>/laterale halteres/.test(strip(e.n)))){
+      const i=s.exos.findIndex(e=>/laterale/.test(strip(e.n)));s.exos.splice(i>=0?i+1:s.exos.length,0,{...ex});ch=true}
+    S.mig.lat2=1;
+  }
+  if(ch){S.ts=Date.now();saveNow()}
+  return ch;
+}
+if(migrate())render();
 ready=true;
 Promise.all([idb.get('kv','state'),idb.get('kv','live')]).then(([st,lv])=>{
   let ch=false;
-  if(st&&st.ts&&st.ts>(S.ts||0)){S=norm(st);ch=true}
+  if(st&&st.ts&&st.ts>(S.ts||0)){S=norm(st);migrate();ch=true}
   if(!L&&lv){L=lv;ch=true}
   if(ch){render();if(L&&$('live').hidden)showLive()}
   saveNow();
