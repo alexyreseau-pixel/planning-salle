@@ -45,14 +45,14 @@ h1{font:700 44px/1.05 "Barlow Condensed",sans-serif;margin:8px 0 14px;text-trans
 .track{flex:1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
 #bar{height:100%;width:0;background:var(--red);border-radius:5px;transition:width .4s}
 .intro{color:var(--mut);margin:16px 0 4px}
-#strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:12px 0 8px;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
+#strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:12px 0 8px;position:sticky;top:0;padding-top:max(8px,env(safe-area-inset-top))!important;z-index:5;background:var(--bg);padding:8px 0}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 2px 9px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px}
 .chip b{font:700 20px/1 "Barlow Condensed",sans-serif}
 .chip span{font-size:13px;color:var(--mut)}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip.on span{color:inherit;opacity:.75}
 .chip i{display:flex;gap:3px;margin-top:3px}
 .chip u{width:8px;height:8px;border-radius:50%;opacity:.45}.chip u.ok{opacity:1}
-.chip u.rest{background:transparent;border:1px solid currentColor;opacity:.35}
+.chip u.rst{background:transparent;border:1px solid currentColor;opacity:.35}
 .day{padding:18px 0 6px;border-top:1px solid var(--line);scroll-margin-top:96px}
 .day:first-child{border-top:0}
 .day h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0 0 12px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -886,7 +886,7 @@ function renderWeek(){
   $('wempty').hidden=!(S.base.length===0&&!ed&&total===0);
   $('strip').innerHTML=DAYS.map((d,i)=>{
     const ss=list.filter(s=>s.day==i);
-    const dots=ss.map(s=>'<u style="background:'+col(s.type)+'"'+(s.done?' class="ok"':'')+'></u>').join('')||'<u class="rest"></u>';
+    const dots=ss.map(s=>'<u style="background:'+col(s.type)+'"'+(s.done?' class="ok"':'')+'></u>').join('')||'<u class="rst"></u>';
     return '<button class="chip'+(wo===0&&i==today?' on':'')+'" data-go="w'+i+'" aria-label="'+d+'"><b>'+d[0]+'</b><span>'+dayOf(wo,i).getDate()+'</span><i>'+dots+'</i></button>';
   }).join('');
   let ci=0;
@@ -1736,6 +1736,17 @@ function migrate(){
     const ref=(S.base.find(x=>x.id==='bmwy63wwi4j5')||{exos:[]}).exos.find(e=>/laterale/.test(strip(e.n)))||{n:'Elevation latéral unilatérale poulie',r:12,kg:4.5};
     for(const s of S.base.concat(S.tpl))if(['bmwy7264i05f','tmwy7264im6e'].includes(s.id)&&Array.isArray(s.exos)&&!s.exos.some(e=>/laterale/.test(strip(e.n)))){s.exos.push({n:ref.n,m:ref.m||'epaules',s:3,r:ref.r||12,kg:ref.kg??null});ch=true}
     S.mig.lat3=1;
+  }
+  if(!S.mig.lat4){
+    /* les semaines déjà modifiées gardent leur copie du programme : on y applique aussi le changement, seulement aux séances pas encore faites */
+    const k0=key(mon0),push=['bmwy63wwi4j5','bmwy6lfum9od'];
+    const ref=(S.base.find(x=>x.id==='bmwy7264i05f')||{exos:[]}).exos.find(e=>/laterale/.test(strip(e.n)));
+    for(const [k,w] of Object.entries(S.weeks||{})){if(k<k0||!w.edited)continue;
+      for(const s of w.sessions||[]){if(s.done||!Array.isArray(s.exos))continue;
+        if(push.includes(s.id)){const n=s.exos.length;s.exos=s.exos.filter(e=>!/laterale halteres/.test(strip(e.n)));if(n!==s.exos.length)ch=true}
+        if(s.id==='bmwy7264i05f'&&ref&&!s.exos.some(e=>/laterale/.test(strip(e.n)))){s.exos.push({...ref});ch=true}
+      }}
+    S.mig.lat4=1;
   }
   if(ch){S.ts=Date.now();saveNow()}
   return ch;
