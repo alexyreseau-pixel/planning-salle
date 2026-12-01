@@ -536,6 +536,34 @@ details{background:var(--card);border-color:var(--line);border-radius:var(--r2)}
 .lvtop .lvh .lnk{color:var(--ink);font-size:15px}
 .fl{flex-wrap:wrap;row-gap:2px}
 .fl span{font-weight:500}
+/* sommeil */
+.slp{margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:14px 16px}
+.slp h3{font:700 21px/1.1 "Big Shoulders Display",sans-serif;margin:0 0 2px}
+.slp .sub{color:var(--mut);font-size:13px;margin:0 0 12px}
+.slin{display:flex;gap:14px;align-items:center}
+.slin label{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:15px}
+.slin input{width:68px;min-height:48px;font:700 24px "Big Shoulders Display",sans-serif;text-align:center;background:var(--soft);border:1px solid var(--line);border-radius:12px;color:var(--ink)}
+.slq{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0 4px}
+.slq button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--mut);font:700 18px "Big Shoulders Display",sans-serif;transition:background .2s,color .2s,transform .12s}
+.slq button:active{transform:scale(.94)}
+.slp .slq button[aria-pressed=true]{opacity:1;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.slql{min-height:18px;margin:0 0 10px;font-size:13px;color:var(--mut)}
+.slp .err{color:var(--red);font-size:13px;margin:0 0 8px}
+.slp .save{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:700;font-size:15px}
+.slr{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.slr span{color:var(--mut);font-size:13px}
+.slr b{font:700 24px "Big Shoulders Display",sans-serif}
+.slr em{font-style:normal;color:var(--mut);font-size:14px}
+.slr small{color:var(--mut);font-size:12px;width:100%}
+.slr .lnk{margin-left:auto}
+.slbars{width:100%;height:auto;display:block;margin:8px 0 2px}
+.slbars rect{fill:var(--warn)}.slbars rect.ok{fill:var(--ok)}
+.slbars line{stroke:var(--mut);stroke-dasharray:3 3;stroke-width:.6}
+.slbars text{fill:var(--mut);font-size:6px}
+.sltiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.sltiles div{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:10px}
+.sltiles b{display:block;font:700 22px "Big Shoulders Display",sans-serif}
+.sltiles span{color:var(--mut);font-size:12px}
 </style>
 </head>
 <body>
@@ -556,6 +584,7 @@ details{background:var(--card);border-color:var(--line);border-radius:var(--r2)}
     </div>
     <p class="wstat"><span id="wstat"></span><button class="lnk" id="wreset" hidden>Revenir à l’horaire de base</button><button class="lnk" id="wtoday" hidden>Aujourd’hui</button><button class="lnk" id="gobil">Voir le bilan</button></p>
     <section class="hero" id="whero"></section>
+    <section class="slp" id="wsleep" hidden></section>
     <div class="prog" hidden><span id="prog"></span><div class="track"><div id="bar"></div></div></div>
     <section class="bodyw" id="wbody"></section>
     <div class="hint mrem" id="wmeas" hidden>Mesures de la semaine pas encore faites. <button class="lnk" id="gomeas">Les faire (1 min)</button></div>
@@ -720,7 +749,7 @@ function norm(o){
   if(!o.exmap||typeof o.exmap!=='object')o.exmap={};
   if(!o.rest||typeof o.rest!=='object')o.rest={};
   if(!o.next||typeof o.next!=='object')o.next={};
-  if(!Array.isArray(o.cal))o.cal=[];if(!Array.isArray(o.meas))o.meas=[];if(!o.profile||typeof o.profile!=='object')o.profile={};
+  if(!Array.isArray(o.cal))o.cal=[];if(!Array.isArray(o.meas))o.meas=[];if(!Array.isArray(o.sleep))o.sleep=[];if(!o.profile||typeof o.profile!=='object')o.profile={};
   o.v=4;return o;
 }
 let S;try{S=norm(JSON.parse($('state').textContent))}catch(e){S=norm({})}
@@ -1089,7 +1118,7 @@ function renderWeek(){
     return '<section class="day" id="w'+i+'"><h2>'+d+' <small>'+fmt(dayOf(wo,i))+'</small>'+(wo===0&&i==today?'<em>Aujourd’hui</em>':'')+'</h2>'+
       (rows||'<button class="rest" data-add="'+i+'">Repos · ajouter une séance cette semaine</button>')+'</section>';
   }).join('');
-  $('whero').innerHTML=heroHTML(list,k,nd,total);
+  $('whero').innerHTML=heroHTML(list,k,nd,total);renderSleep();
   $('wbil').innerHTML=total?bilanHTML(list,'week',k):'';
   $('wbody').innerHTML=total?bodyHTML(list):'';$('wbody').hidden=!total;
   $('gobil').hidden=!total;
@@ -1118,7 +1147,7 @@ function serialize(){
     if(w.bilan)e.bilan=w.bilan;
     if(e.edited||e.sessions.length||e.bilan)weeks[k]=e;
   }
-  c.querySelector('#state').textContent=JSON.stringify({v:4,ts:S.ts||0,base:S.base,tpl:S.tpl,exmap:S.exmap,rest:S.rest||{},next:S.next||{},cal:S.cal||[],meas:S.meas||[],profile:S.profile||{},weeks}).replace(/</g,'\\u003c');
+  c.querySelector('#state').textContent=JSON.stringify({v:4,ts:S.ts||0,base:S.base,tpl:S.tpl,exmap:S.exmap,rest:S.rest||{},next:S.next||{},cal:S.cal||[],meas:S.meas||[],sleep:S.sleep||[],profile:S.profile||{},weeks}).replace(/</g,'\\u003c');
   return '<!DOCTYPE html>\n'+c.outerHTML;
 }
 /* stockage local : localStorage + IndexedDB (double sécurité) */
@@ -1158,7 +1187,7 @@ function ctxTxt(){
   const ms=M.slice(-3).map(m=>m.d+' : '+MEAS.filter(([k])=>m[k]!=null).map(([k,l,u])=>l.split(' (')[0]+' '+m[k]+' '+u).join(', ')).join('\n');
   return '\n\nPROFIL (réponses de l’athlète) : '+(prof||'non renseigné')+'\nMESURES RÉCENTES :\n'+(ms||'aucune')+
    '\nCALIBRATION RIR : '+(b==null?'pas de test':'il lui reste en moyenne '+nf(b)+' rep(s) de plus que son estimation (positif = il se croit plus près de l’échec qu’il ne l’est)')+
-   '\nSTAGNATIONS : '+(st.map(x=>x.name).join(', ')||'aucune');
+   '\nSTAGNATIONS : '+(st.map(x=>x.name).join(', ')||'aucune')+'\nSOMMEIL NOTÉ : '+sleepTxt();
 }
 function promptSession(k,s){
   const h=history(s.type,k,s.id).map(x=>x.date+' — '+x.s.name+'\n'+brief(x.s.done.exos)).join('\n\n')||'Aucune séance précédente notée.';
@@ -1443,6 +1472,7 @@ function progTop(){
   if(ww.rates.length){h+='<h3 class="meh3">Ce qui marche pour toi</h3><ul class="recs prg">'+ww.rates.slice(0,6).map(r=>'<li class="info"><b>'+esc(r.name)+'</b><span class="'+(r.r>.2?'up':r.r<-.2?'down':'')+'">'+(r.r>=0?'+':'')+nf(r.r)+' %/sem</span></li>').join('')+'</ul>';
     if(ww.buck.length)h+='<p class="legend">Progrès moyen par séance selon ta fourchette de reps : '+ww.buck.map(x=>x.b+' reps '+(x.avg>=0?'+':'')+nf(x.avg)+' % ('+x.n+')').join(' · ')+'</p>'}
   else h+='<p class="legend">« Ce qui marche pour toi » apparaît après 3 séances sur 2 semaines ou plus pour un même exo.</p>';
+  h+=sleepPerfHTML();
   return h;
 }
 function renderProg(){
@@ -1741,7 +1771,8 @@ function profileInsights(){
   const P=S.profile||{},M=(S.meas||[]).slice().sort((a,b)=>a.d.localeCompare(b.d)),out=[];
   const w=(M.filter(m=>m.poids).slice(-1)[0]||{}).poids;
   if(P.prot&&w){const gk=P.prot/w;out.push([gk>=1.6?'ok':'warn','Protéines : '+nf(gk)+' g/kg/jour. '+(gk<1.6?'Sous 1,6 g/kg, tu laisses probablement du muscle : vise '+Math.round(w*1.6)+' à '+Math.round(w*2.2)+' g.':gk>2.2?'Au-dessus de 2,2 g/kg, pas de gain en plus prouvé : tu peux mettre ces calories ailleurs.':'Dans la zone qui maximise le gain de muscle.')])}
-  if(P.sommeil)out.push([P.sommeil>=7?'ok':'warn','Sommeil : '+nf(P.sommeil)+' h. '+(P.sommeil<7?'Sous 7 h, ta récupération et ta synthèse musculaire en pâtissent : c’est probablement ton levier le plus rentable.':'Bonne base pour récupérer.')]);
+  const sa=sleepAvg(14),sh=sa&&sa.n>=3?r1(sa.h):P.sommeil;
+  if(sh)out.push([sh>=7?'ok':'warn','Sommeil : '+(sa&&sa.n>=3?hm(sa.h)+' en moyenne sur tes '+sa.n+' dernières nuits notées':nf(sh)+' h')+'. '+(sh<7?'Sous 7 h, ta récupération et ta synthèse musculaire en pâtissent : c’est probablement ton levier le plus rentable.':'Bonne base pour récupérer.')]);
   if(P.creatine)out.push([P.creatine.startsWith('Oui')?'ok':'info','Créatine : '+(P.creatine.startsWith('Oui')?'parfait, garde 3–5 g par jour, même les jours off.':'3–5 g par jour, tous les jours, c’est le complément le plus prouvé pour le gain de muscle.')]);
   const ws=M.filter(m=>m.poids);
   if(ws.length>=2){
@@ -1764,6 +1795,7 @@ function renderMe(){
   const lb=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
   let h='<h2 class="meh">Sauvegarde</h2><p class="intro">Tout est enregistré sur ton téléphone, même sans réseau. Fais une sauvegarde de temps en temps : si tu changes de téléphone ou effaces l’appli, c’est elle qui te permettra de tout récupérer.'+(lb==null?' <b>Aucune sauvegarde pour l’instant.</b>':' Dernière sauvegarde : '+(lb?'il y a '+lb+' jour'+(lb>1?'s':''):'aujourd’hui')+'.')+'</p>'+
     '<div class="act"><button class="go" id="bkexp">Sauvegarder mes données</button><button id="bkimp">Importer une sauvegarde</button></div><input type="file" id="bkfile" accept="application/json,.json" hidden>'+
+    sleepMeHTML()+
     '<h2 class="meh">Mes mesures</h2><p class="intro">Une fois par semaine, le même jour, le matin à jeun : c’est comme ça que les chiffres veulent dire quelque chose.</p>'+
     '<button class="ghost go" id="addmeas">+ Mesures de la semaine</button>';
   if(M.length){
@@ -1782,7 +1814,7 @@ function renderMe(){
        t==='s'?'<select name="'+k+'"><option value="">—</option>'+o.map(v=>'<option'+(P[k]===v?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select>':
        '<input name="'+k+'" maxlength="200" placeholder="'+esc(o)+'" value="'+esc(P[k]??'')+'">')+
       (why?'<small class="why">'+esc(why)+'</small>':'')+'</label>').join('')+'</fieldset>').join('')+
-    '<button class="ghost go big" type="submit">Enregistrer mon profil</button></form><p class="legend" style="text-align:center;margin-top:20px">Version de l’appli : l</p>';
+    '<button class="ghost go big" type="submit">Enregistrer mon profil</button></form><p class="legend" style="text-align:center;margin-top:20px">Version de l’appli : m</p>';
   $('mebody').innerHTML=h;
   for(const img of $('mebody').querySelectorAll('img[data-ph]'))idb.get('photos',img.dataset.ph).then(b=>{if(b)img.src=URL.createObjectURL(b)});
 }
@@ -1840,6 +1872,77 @@ $('mform').addEventListener('submit',async e=>{
 });
 $('mform').addEventListener('click',e=>{if(e.target.id==='mcancel')$('msheet').hidden=true});
 $('msheet').addEventListener('click',e=>{if(e.target.id==='msheet')$('msheet').hidden=true});
+
+/* ---------- sommeil ---------- */
+const SLQ=['','Très mauvaise','Mauvaise','Moyenne','Bonne','Excellente'];
+const hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
+let slEdit=false,slQ=null;
+function sleepAvg(days){const t=new Date();t.setHours(12,0,0,0);const L=(S.sleep||[]).filter(x=>{const a=(t-new Date(x.d+'T12:00:00'))/864e5;return a>=0&&a<days});return L.length?{h:L.reduce((a,x)=>a+x.h,0)/L.length,n:L.length,lo:L.filter(x=>x.h<7).length}:null}
+function sleepTxt(){const a=sleepAvg(7),L=(S.sleep||[]).slice().sort((x,y)=>y.d.localeCompare(x.d)).slice(0,7);if(!L.length)return 'rien de noté';
+  return (a?'moyenne 7 derniers jours '+hm(a.h)+' ('+a.n+' nuit(s)). ':'')+'Dernières nuits : '+L.map(x=>x.d+' '+hm(x.h)+(x.q?' qualité '+x.q+'/5':'')).join(', ')}
+function renderSleep(){
+  const el=$('wsleep');if(!el)return;if(wo!==0){el.hidden=true;return}
+  const t=key(new Date()),cur=(S.sleep||[]).find(x=>x.d===t);el.hidden=false;
+  if(cur&&!slEdit){const a=sleepAvg(7);
+    el.innerHTML='<div class="slr"><span>Ta nuit</span><b>'+hm(cur.h)+'</b>'+(cur.q?'<em>'+SLQ[cur.q]+'</em>':'')+'<button class="lnk" id="sledit">Modifier</button>'+(a&&a.n>=3?'<small>Moyenne sur 7 jours : '+hm(a.h)+(a.lo?' · '+a.lo+' nuit'+(a.lo>1?'s':'')+' sous 7 h':'')+'</small>':'')+'</div>';return}
+  if(!slEdit)slQ=null;
+  const H=cur?Math.floor(Math.round(cur.h*60)/60):'',M=cur?Math.round(cur.h*60)%60:'';
+  el.innerHTML='<h3>Ta nuit</h3><p class="sub">Le temps de sommeil réel, celui de ta montre (pas le temps passé au lit).</p>'+
+    '<div class="slin"><label><input id="slh" type="number" inputmode="numeric" min="0" max="16" value="'+H+'" aria-label="Heures">h</label><label><input id="slm" type="number" inputmode="numeric" min="0" max="59" value="'+M+'" aria-label="Minutes">min</label></div>'+
+    '<div class="slq" role="group" aria-label="Qualité de la nuit">'+[1,2,3,4,5].map(q=>'<button type="button" data-slq="'+q+'" aria-pressed="'+(slQ===q)+'">'+q+'</button>').join('')+'</div>'+
+    '<p class="slql" id="slql">'+(slQ?'Qualité : '+SLQ[slQ]:'Qualité ressentie, de 1 (très mauvaise) à 5 (excellente). Optionnel.')+'</p>'+
+    '<p class="err" id="slerr" hidden></p><button class="save" id="slsave">Enregistrer ma nuit</button>'+(slEdit?'<button class="lnk" id="slcancel" style="display:block;margin:10px auto 0">Annuler</button>':'');
+}
+$('wsleep').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.slq){const q=Number(b.dataset.slq);slQ=slQ===q?null:q;for(const x of $('wsleep').querySelectorAll('[data-slq]'))x.setAttribute('aria-pressed',Number(x.dataset.slq)===slQ);$('slql').textContent=slQ?'Qualité : '+SLQ[slQ]:'Qualité ressentie, de 1 (très mauvaise) à 5 (excellente). Optionnel.';return}
+  if(b.id==='sledit'){const cur=(S.sleep||[]).find(x=>x.d===key(new Date()));slEdit=true;slQ=cur&&cur.q||null;renderSleep();return}
+  if(b.id==='slcancel'){slEdit=false;renderSleep();return}
+  if(b.id==='slsave'){
+    const h=num($('slh').value)||0,m=num($('slm').value)||0,tot=h+m/60;
+    if(!(tot>0&&tot<=16&&m>=0&&m<60&&h>=0)){const er=$('slerr');er.hidden=false;er.textContent='Indique une durée entre 0 et 16 h (minutes de 0 à 59).';return}
+    const d=key(new Date()),o={d,h:Math.round(tot*100)/100};if(slQ)o.q=slQ;
+    slEdit=false;change(()=>{if(!S.sleep)S.sleep=[];const i=S.sleep.findIndex(x=>x.d===d);if(i>=0)S.sleep[i]=o;else S.sleep.push(o)});
+    toast('Nuit enregistrée');
+  }
+});
+function sleepMeHTML(){
+  const L=(S.sleep||[]).slice().sort((a,b)=>b.d.localeCompare(a.d));
+  let h='<h2 class="meh">Mon sommeil</h2><p class="intro">Note ta nuit chaque matin dans l’onglet Semaine : 5 secondes. Ça sert à comprendre tes perfs, jamais à alléger tes séances.</p>';
+  if(!L.length)return h+'<div class="hint">Aucune nuit notée pour l’instant.</div>';
+  const a7=sleepAvg(7),a30=sleepAvg(30),a14=sleepAvg(14);
+  h+='<div class="sltiles"><div><b>'+(a7?hm(a7.h):'—')+'</b><span>Moy. 7 j</span></div><div><b>'+(a30?hm(a30.h):'—')+'</b><span>Moy. 30 j</span></div><div><b>'+(a14?a14.lo+'/'+a14.n:'—')+'</b><span>Sous 7 h (14 j)</span></div></div>';
+  const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(key(d))}
+  const by={};for(const x of L)by[x.d]=x;const mx=10,y=v=>52-v/mx*48;
+  h+='<svg class="slbars" viewBox="0 0 140 62" aria-label="Tes 14 dernières nuits"><line x1="0" x2="140" y1="'+y(7)+'" y2="'+y(7)+'"/><text x="1" y="'+(y(7)-1.5)+'">7 h</text>'+
+    days.map((d,i)=>{const x=by[d],hv=x?Math.min(mx,x.h):0;return (x?'<rect'+(x.h>=7?' class="ok"':'')+' x="'+(i*10+2)+'" y="'+y(hv).toFixed(1)+'" width="6" height="'+(52-y(hv)).toFixed(1)+'" rx="1.5"/>':'')+'<text x="'+(i*10+5)+'" y="60" text-anchor="middle">'+Number(d.slice(8))+'</text>'}).join('')+'</svg>';
+  const ins=[];
+  if(a7&&a7.n>=3){
+    if(a7.h<7)ins.push(['warn','Sous 7 h en moyenne cette semaine. En sèche, c’est ton plus gros risque pour le muscle : à déficit égal, dormir 5 h 30 au lieu de 8 h 30 a fait perdre environ 60 % de masse maigre en plus et 55 % de gras en moins (Nedeltcheva et al., 2010).']);
+    else ins.push(['info','Au moins 7 h en moyenne : bonne base pour récupérer et garder ton muscle en sèche.']);
+  }
+  const ql=L.slice(0,14).filter(x=>x.q);if(ql.length>=5){const qa=ql.reduce((a,x)=>a+x.q,0)/ql.length;if(qa<3)ins.push(['warn','Qualité moyenne de '+nf(qa)+'/5. Les leviers les mieux prouvés : heures de coucher et de lever régulières, lumière du jour le matin, pas de caféine dans les 8 h avant de dormir, chambre fraîche et sombre.'])}
+  if(ins.length)h+='<ul class="recs">'+ins.map(([c,t])=>'<li class="'+(c==='warn'?'':'info')+'">'+esc(t)+'</li>').join('')+'</ul>';
+  h+='<details><summary>Historique ('+L.length+')</summary><ul>'+L.map(x=>'<li><b>'+esc(fmt(new Date(x.d+'T12:00:00')))+'</b> · '+hm(x.h)+(x.q?' · '+SLQ[x.q]:'')+' <button class="lnk" data-sldel="'+esc(x.d)+'">Supprimer</button></li>').join('')+'</ul></details>';
+  return h;
+}
+function sleepPerf(){
+  const sl={};for(const x of S.sleep||[])sl[x.d]=x.h;
+  const last={},ses={};
+  for(const x of doneLog()){const v=e1(x.e);if(!v)continue;const n=exKey(x.e.n),sk=x.k+'|'+x.sid,p=last[n];
+    if(p&&p.s!==sk&&sl[key(x.date)]!=null){const o=ses[sk]||(ses[sk]={h:sl[key(x.date)],v:[]});o.v.push((v/p.v-1)*100)}
+    last[n]={s:sk,v:p&&p.s===sk?Math.max(p.v,v):v}}
+  const g={lo:[],hi:[]};for(const o of Object.values(ses))(o.h<7?g.lo:g.hi).push(o.v.reduce((a,x)=>a+x,0)/o.v.length);
+  const f=a=>a.length?{avg:a.reduce((x,y)=>x+y,0)/a.length,n:a.length}:null;return {lo:f(g.lo),hi:f(g.hi)};
+}
+function sleepPerfHTML(){
+  if(!(S.sleep||[]).length)return '';
+  const r=sleepPerf(),pc=v=>(v>=0?'+':'')+nf(v)+' %';
+  if(!(r.lo&&r.hi&&r.lo.n>=3&&r.hi.n>=3))return '<h3 class="meh3">Sommeil et perfs</h3><p class="legend">Apparaît quand tu auras noté ta nuit avant au moins 3 séances après moins de 7 h et 3 séances après 7 h ou plus'+(r.lo||r.hi?' (pour l’instant : '+(r.lo?r.lo.n:0)+' et '+(r.hi?r.hi.n:0)+')':'')+'.</p>';
+  const d=r.hi.avg-r.lo.avg;
+  return '<h3 class="meh3">Sommeil et perfs</h3><ul class="recs"><li class="info">Progrès moyen par exo par rapport à la séance d’avant (1RM estimé) : <b>'+pc(r.hi.avg)+'</b> après 7 h ou plus ('+r.hi.n+' séances), <b>'+pc(r.lo.avg)+'</b> après moins de 7 h ('+r.lo.n+' séances). '+(d>1?'Chez toi, les nuits courtes coûtent clairement de la perf.':d<-1?'Pour l’instant, tes nuits courtes ne te freinent pas, mais l’effet sur la récup et le muscle en sèche reste réel.':'Pas de vraie différence pour l’instant.')+'</li></ul>';
+}
+$('mebody').addEventListener('click',e=>{const b=e.target.closest('[data-sldel]');if(!b)return;const d=b.dataset.sldel,snap=JSON.stringify(S.sleep);change(()=>{S.sleep=S.sleep.filter(x=>x.d!==d)},5600);toast('Nuit supprimée',()=>change(()=>{S.sleep=JSON.parse(snap)}))});
 
 /* ---------- RIR, stagnation, ce qui marche ---------- */
 function rirBias(min=2){const c=(S.cal||[]).filter(x=>x.est!=null&&x.real!=null).slice(-6);if(c.length<min)return null;return c.reduce((a,x)=>a+(x.real-x.est),0)/c.length}
