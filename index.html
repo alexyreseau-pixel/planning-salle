@@ -1782,7 +1782,7 @@ function renderMe(){
        t==='s'?'<select name="'+k+'"><option value="">—</option>'+o.map(v=>'<option'+(P[k]===v?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select>':
        '<input name="'+k+'" maxlength="200" placeholder="'+esc(o)+'" value="'+esc(P[k]??'')+'">')+
       (why?'<small class="why">'+esc(why)+'</small>':'')+'</label>').join('')+'</fieldset>').join('')+
-    '<button class="ghost go big" type="submit">Enregistrer mon profil</button></form><p class="legend" style="text-align:center;margin-top:20px">Version de l’appli : g</p>';
+    '<button class="ghost go big" type="submit">Enregistrer mon profil</button></form><p class="legend" style="text-align:center;margin-top:20px">Version de l’appli : h</p>';
   $('mebody').innerHTML=h;
   for(const img of $('mebody').querySelectorAll('img[data-ph]'))idb.get('photos',img.dataset.ph).then(b=>{if(b)img.src=URL.createObjectURL(b)});
 }
@@ -1942,6 +1942,19 @@ function migrate(){
         if(s.id==='bmwy7264i05f'&&ref&&!s.exos.some(e=>/laterale/.test(strip(e.n)))){s.exos.push({...ref});ch=true}
       }}
     S.mig.lat4=1;
+  }
+  if(!S.mig.legs1){
+    /* mardi (Pull) : 3 séries de quadris ; mercredi : 3 séries d'ischios dans une petite séance à part (la séance Cardio reste en minutes) */
+    const quad={n:'leg extention',m:'',s:3,r:10,kg:100},isch={id:'bmigisch01',day:2,name:'Ischios',type:'Jambes',notes:'',exos:[{n:'Leg curl assis',m:'',s:3,r:10,kg:null}]};
+    const tue=S.base.find(x=>x.id==='bmwy6bzbeq6i');
+    if(tue&&!tue.exos.some(e=>/leg ext/.test(strip(e.n)))){tue.exos.push({...quad});tue.tplId=null;ch=true}
+    if(!S.base.some(x=>x.id===isch.id)){S.base.push(JSON.parse(JSON.stringify(isch)));ch=true}
+    const k0=key(mon0);
+    for(const [k,w] of Object.entries(S.weeks||{})){if(k<k0||!w.edited)continue;
+      const t=(w.sessions||[]).find(x=>x.id==='bmwy6bzbeq6i');
+      if(t&&!t.done&&!t.exos.some(e=>/leg ext/.test(strip(e.n)))){t.exos.push({...quad});ch=true}
+      if(!(w.sessions||[]).some(x=>x.id===isch.id)){w.sessions.push({...JSON.parse(JSON.stringify(isch)),done:null});ch=true}}
+    S.mig.legs1=1;
   }
   if(ch){S.ts=Date.now();saveNow()}
   return ch;
